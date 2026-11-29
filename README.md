@@ -28,6 +28,10 @@ Para crear una migración nueva:
 dotnet ef migrations add NombreMigracion --project src/AgendaLogar.Core --output-dir Datos/Migraciones
 ```
 
+## Despliegue
+
+Base de datos en Azure SQL, carga de todos los clientes e instalador ClickOnce: ver [`docs/despliegue/README.md`](docs/despliegue/README.md).
+
 ## Importar los clientes desde los cuadrantes Excel (RF-60)
 
 Primero se hace una **simulación**, que no guarda nada y muestra un informe con lo que hay que revisar:

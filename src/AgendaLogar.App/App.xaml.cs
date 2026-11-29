@@ -21,6 +21,8 @@ public partial class App : Application
     {
         _host = Host.CreateDefaultBuilder()
             .UseContentRoot(AppContext.BaseDirectory)
+            // appsettings.Local.json (si existe) tiene la cadena de conexión real y manda sobre appsettings.json.
+            .ConfigureAppConfiguration(c => c.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: false))
             .ConfigureServices((contexto, servicios) => RegistrarServicios(contexto.Configuration, servicios))
             .Build();
     }
@@ -32,7 +34,8 @@ public partial class App : Application
 
         // En WPF las ventanas viven mucho tiempo: se usa una fábrica y un DbContext corto por operación.
         servicios.AddDbContextFactory<AgendaLogarDbContext>(opciones =>
-            opciones.UseSqlServer(cadena, sql => sql.EnableRetryOnFailure()));
+            // Reintentos: Azure SQL serverless puede tardar en despertar la primera vez del día (RNF-03c).
+            opciones.UseSqlServer(cadena, sql => sql.EnableRetryOnFailure(maxRetryCount: 6, maxRetryDelay: TimeSpan.FromSeconds(15), errorNumbersToAdd: null)));
         servicios.AddSingleton(configuracion.GetSection("BaseDatos").Get<OpcionesBaseDatos>() ?? new OpcionesBaseDatos());
         servicios.AddSingleton<InicializadorBaseDatos>();
 
