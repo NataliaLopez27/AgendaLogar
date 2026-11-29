@@ -61,6 +61,12 @@
                         <RadioButton Content="Inicio" Tag="&#xE80F;" Style="{StaticResource OpcionMenu}" GroupName="Menu"
                                      Command="{Binding IrAInicioCommand}"
                                      IsChecked="{Binding SeccionActual, Mode=OneWay, Converter={StaticResource IgualA}, ConverterParameter=InicioViewModel}" />
+                        <RadioButton Content="Trimestral" Tag="&#xE823;" Style="{StaticResource OpcionMenu}" GroupName="Menu"
+                                     Command="{Binding IrATrimestralCommand}"
+                                     IsChecked="{Binding SeccionActual, Mode=OneWay, Converter={StaticResource IgualA}, ConverterParameter=MisAsignacionesTrimestralViewModel}" />
+                        <RadioButton Content="Anual" Tag="&#xE81C;" Style="{StaticResource OpcionMenu}" GroupName="Menu"
+                                     Command="{Binding IrAAnualCommand}"
+                                     IsChecked="{Binding SeccionActual, Mode=OneWay, Converter={StaticResource IgualA}, ConverterParameter=MisAsignacionesAnualViewModel}" />
 
                         <StackPanel Visibility="{Binding EsAdmin, Converter={StaticResource BoolAVisibilidad}}">
                             <TextBlock Text="ADMINISTRACIÓN" FontSize="11" FontWeight="SemiBold" Foreground="#8CFFFFFF" Margin="16,22,0,8" />

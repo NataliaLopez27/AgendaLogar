@@ -61,7 +61,7 @@ public partial class CambiarPasswordViewModel : ViewModelBase
             PasswordActual = PasswordNueva = PasswordRepetida = string.Empty;
 
             if (Obligatorio)
-                _navegacion.NavegarA<InicioViewModel>();
+                _navegacion.NavegarA<MisAsignacionesTrimestralViewModel>();
             else
                 Exito = "Contraseña cambiada correctamente.";
         }

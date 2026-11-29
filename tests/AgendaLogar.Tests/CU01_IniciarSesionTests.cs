@@ -98,7 +98,7 @@ public class CU01_IniciarSesionTests
     }
 
     [Fact]
-    public async Task LoginViewModel_va_al_inicio_si_todo_va_bien()
+    public async Task LoginViewModel_va_a_mis_asignaciones_trimestrales_si_todo_va_bien()
     {
         using var bd = new BaseDatosPrueba();
         Datos.CrearUsuario(bd, "nuria", "secreta123");
@@ -109,7 +109,7 @@ public class CU01_IniciarSesionTests
         await vm.IniciarSesionCommand.ExecuteAsync(null);
 
         Assert.Null(vm.Error);
-        Assert.Equal(typeof(InicioViewModel), nav.Destino);
+        Assert.Equal(typeof(MisAsignacionesTrimestralViewModel), nav.Destino);
         Assert.Equal(string.Empty, vm.Password);
     }
 

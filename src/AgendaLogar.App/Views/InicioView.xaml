@@ -21,16 +21,18 @@
                        Foreground="{StaticResource Negro}" Margin="0,30,0,16" />
 
             <WrapPanel>
-                <!-- Mis asignaciones: llega en el hito 4 -->
-                <Button Style="{StaticResource TarjetaAcceso}" Tag="&#xE787;" IsEnabled="False">
+                <Button Style="{StaticResource TarjetaAcceso}" Tag="&#xE823;" Command="{Binding IrAMisAsignacionesCommand}">
                     <StackPanel>
-                        <DockPanel>
-                            <Border DockPanel.Dock="Right" Background="{StaticResource TurquesaClaro}" CornerRadius="8" Padding="8,2">
-                                <TextBlock Text="Próximamente" FontSize="11" Foreground="{StaticResource TurquesaOscuro}" />
-                            </Border>
-                            <TextBlock Text="Mis asignaciones" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Negro}" />
-                        </DockPanel>
+                        <TextBlock Text="Mis asignaciones" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Negro}" />
                         <TextBlock Text="Tus clientes del trimestre, separados en personas físicas y sociedades."
+                                   Style="{StaticResource Subtitulo}" FontSize="13" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource TarjetaAcceso}" Tag="&#xE81C;" Command="{Binding IrAMisAsignacionesAnualesCommand}">
+                    <StackPanel>
+                        <TextBlock Text="Campaña anual" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Negro}" />
+                        <TextBlock Text="390, 190, 180, 347 y Renta de tus clientes."
                                    Style="{StaticResource Subtitulo}" FontSize="13" Margin="0,4,0,0" />
                     </StackPanel>
                 </Button>

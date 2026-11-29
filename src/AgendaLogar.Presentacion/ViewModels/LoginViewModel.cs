@@ -45,7 +45,7 @@ public partial class LoginViewModel : ViewModelBase
             if (usuario.DebeCambiarPassword)
                 _navegacion.NavegarA<CambiarPasswordViewModel>();
             else
-                _navegacion.NavegarA<InicioViewModel>();
+                _navegacion.NavegarA<MisAsignacionesTrimestralViewModel>(); // CU-01, paso 3
         }
         catch (ReglaNegocioException ex)
         {
