@@ -15,6 +15,8 @@ using Microsoft.EntityFrameworkCore;
 //   --hoja <nombre>          Hoja del libro (por defecto, la primera).
 //   --fecha-alta <d-m-aaaa>  Fecha de alta cuando el cuadrante no la indica (por defecto 1-1-2000).
 //   --conexion "<cadena>"    Base de datos (por defecto AGENDALOGAR_CONNECTION o LocalDB).
+//   --recapitulacion <x.xlsx> Guarda un Excel con TODOS los clientes únicos de todos los cuadrantes, para revisarlos.
+//   --asignar-en "4T 2026"   Con --aplicar: crea ese periodo (si no existe) y asigna a cada cliente el empleado de su cuadrante.
 //   --aplicar                Guarda los cambios. Sin esta opción solo se simula y se muestra el informe.
 
 var argumentos = new Argumentos(args);
@@ -31,7 +33,11 @@ if (argumentos.Rutas.Count == 0 || argumentos.Ayuda)
           --hoja <nombre>          Hoja del libro (por defecto, la primera).
           --fecha-alta <d-m-aaaa>  Fecha de alta cuando el cuadrante no la indica (por defecto 1-1-2000).
           --conexion "<cadena>"    Base de datos (por defecto AGENDALOGAR_CONNECTION o LocalDB).
+          --recapitulacion <x.xlsx> Excel con todos los clientes únicos de todos los cuadrantes.
+          --asignar-en "4T 2026"   Con --aplicar: asigna a cada cliente el empleado de su cuadrante en ese periodo.
           --aplicar                Guarda los cambios. Sin esta opción solo se simula.
+
+        El empleado de cada cuadrante se deduce del nombre del archivo ("CUADRANTE NURIA.xlsx" → Nuria).
         """);
     return argumentos.Ayuda ? 0 : 1;
 }
@@ -40,6 +46,13 @@ var fechaAlta = argumentos.FechaAlta is null ? new DateOnly(2000, 1, 1) : Anotac
 if (fechaAlta is null)
 {
     Console.Error.WriteLine($"Fecha no válida: {argumentos.FechaAlta}");
+    return 1;
+}
+
+var periodoAsignar = argumentos.AsignarEn is null ? null : ImportadorClientes.ParsearPeriodo(argumentos.AsignarEn);
+if (argumentos.AsignarEn is not null && periodoAsignar is null)
+{
+    Console.Error.WriteLine($"Periodo no válido: {argumentos.AsignarEn} (ejemplos: \"4T 2026\", \"Anual 2026\").");
     return 1;
 }
 
@@ -87,7 +100,8 @@ foreach (var archivo in archivos)
         var tabla = Cuadrante.LeerTabla(stream, argumentos.Hoja);
         var cuadrante = Cuadrante.Interpretar(tabla, nombre, tipo.Value, catalogo, fechaAlta.Value);
         foreach (var aviso in cuadrante.Avisos) Console.Error.WriteLine($"✗ {aviso}");
-        Console.WriteLine($"• {nombre}: {cuadrante.Clientes.Count} clientes ({(tipo == TipoCliente.Fisica ? "personas físicas" : "sociedades")}).");
+        var empleado = cuadrante.Clientes.FirstOrDefault()?.Empleado ?? "sin empleado";
+        Console.WriteLine($"• {nombre}: {cuadrante.Clientes.Count} clientes ({(tipo == TipoCliente.Fisica ? "personas físicas" : "sociedades")}, {empleado}).");
         leidos.AddRange(cuadrante.Clientes);
     }
     catch (Exception ex)
@@ -103,8 +117,26 @@ var resultado = await importador.ImportarAsync(leidos, argumentos.Aplicar);
 // Informe
 Console.WriteLine();
 Console.WriteLine(argumentos.Aplicar ? "=== IMPORTACIÓN REALIZADA ===" : "=== SIMULACIÓN (no se ha guardado nada; usa --aplicar) ===");
-Console.WriteLine($"Clientes nuevos: {resultado.Creados.Count}");
-Console.WriteLine($"Omitidos:        {resultado.Omitidos.Count}");
+Console.WriteLine($"Filas leídas:            {resultado.FilasLeidas}");
+Console.WriteLine($"Clientes únicos:         {resultado.Todos.Count}  " +
+                  $"({resultado.Todos.Count(c => c.Tipo == TipoCliente.Fisica)} personas físicas, " +
+                  $"{resultado.Todos.Count(c => c.Tipo == TipoCliente.Sociedad)} sociedades)");
+Console.WriteLine($"Nuevos en la base:       {resultado.Creados.Count}");
+Console.WriteLine($"Ya estaban (se omiten):  {resultado.Omitidos.Count}");
+Console.WriteLine();
+Console.WriteLine("Por empleado:");
+foreach (var g in resultado.Todos
+             .GroupBy(c => c.Empleados.Count == 0 ? "(sin empleado)" : c.Empleados.Count > 1 ? "(varios empleados)" : c.Empleados.Single())
+             .OrderBy(g => g.Key))
+    Console.WriteLine($"  {g.Key,-22} {g.Count(),4}");
+
+if (argumentos.Recapitulacion is { } rutaRecap)
+{
+    await using (var f = File.Create(rutaRecap))
+        Recapitulacion.Guardar(resultado.Todos, f);
+    Console.WriteLine();
+    Console.WriteLine($"Recapitulación de todos los clientes guardada en: {Path.GetFullPath(rutaRecap)}");
+}
 
 var conAvisos = resultado.Creados.Where(c => c.Avisos.Count > 0).ToList();
 if (conAvisos.Count > 0)
@@ -113,7 +145,7 @@ if (conAvisos.Count > 0)
     Console.WriteLine($"--- Para revisar a mano ({conAvisos.Count}) ---");
     foreach (var c in conAvisos)
     {
-        Console.WriteLine($"{c.Nombre}  [{c.Ubicacion}]");
+        Console.WriteLine($"{c.Nombre}  [{string.Join("; ", c.Origenes)}]");
         foreach (var a in c.Avisos) Console.WriteLine($"    - {a}");
     }
 }
@@ -123,7 +155,22 @@ if (resultado.Omitidos.Count > 0)
     Console.WriteLine();
     Console.WriteLine("--- Omitidos ---");
     foreach (var (c, motivo) in resultado.Omitidos)
-        Console.WriteLine($"{c.Nombre}  [{c.Ubicacion}]: {motivo}");
+        Console.WriteLine($"{c.Nombre}: {motivo}");
+}
+
+if (periodoAsignar is var (anioAsignar, trimestreAsignar))
+{
+    Console.WriteLine();
+    if (!argumentos.Aplicar)
+        Console.WriteLine($"(Simulación: con --aplicar se asignaría cada cliente al empleado de su cuadrante en el {argumentos.AsignarEn}.)");
+    else
+    {
+        var asignacion = await importador.AsignarEnPeriodoAsync(anioAsignar, trimestreAsignar, resultado.Todos);
+        Console.WriteLine($"=== ASIGNACIÓN EN EL {asignacion.Periodo.ToUpperInvariant()} {(asignacion.PeriodoCreado ? "(periodo creado)" : "")}===");
+        foreach (var (emp, n) in asignacion.AsignadosPorEmpleado.OrderBy(x => x.Key))
+            Console.WriteLine($"  {emp,-22} {n,4} clientes");
+        foreach (var a in asignacion.Avisos) Console.WriteLine($"  ! {a}");
+    }
 }
 
 return huboErrores ? 2 : 0;
@@ -150,6 +197,8 @@ sealed class Argumentos
     public string? Hoja { get; }
     public string? FechaAlta { get; }
     public string? Conexion { get; }
+    public string? Recapitulacion { get; }
+    public string? AsignarEn { get; }
     public bool Aplicar { get; }
     public bool Ayuda { get; }
 
@@ -168,6 +217,8 @@ sealed class Argumentos
                 case "--hoja": Hoja = Siguiente(); break;
                 case "--fecha-alta": FechaAlta = Siguiente(); break;
                 case "--conexion": Conexion = Siguiente(); break;
+                case "--recapitulacion": Recapitulacion = Siguiente(); break;
+                case "--asignar-en": AsignarEn = Siguiente(); break;
                 case "--aplicar": Aplicar = true; break;
                 case "-h" or "--help" or "--ayuda": Ayuda = true; break;
                 default: Rutas.Add(args[i]); break;
