@@ -20,6 +20,9 @@ public sealed class ClienteImportado
     public List<ModeloImportado> Modelos { get; } = new();
     public List<string> Avisos { get; } = new();
 
+    /// <summary>Empleado del cuadrante (se deduce del nombre del archivo, por ejemplo "CUADRANTE NURIA.xlsx").</summary>
+    public string? Empleado { get; init; }
+
     public bool NifValido => Nif.Length > 0 && ValidadorNif.EsValido(Nif);
     public string Ubicacion => $"{Origen}, fila {Fila}";
 }
@@ -67,9 +70,11 @@ public static partial class Cuadrante
     /// </summary>
     /// <param name="catalogo">Modelos del catálogo (para reconocer las columnas y saber a qué tipo aplican).</param>
     /// <param name="fechaAltaPorDefecto">Fecha de alta cuando el cuadrante no la indica.</param>
+    /// <param name="empleado">Empleado del cuadrante; si es null se deduce del nombre del archivo (<paramref name="origen"/>).</param>
     public static CuadranteLeido Interpretar(IReadOnlyList<IReadOnlyList<string>> tabla, string origen, TipoCliente tipo,
-        IReadOnlyCollection<Modelo> catalogo, DateOnly fechaAltaPorDefecto)
+        IReadOnlyCollection<Modelo> catalogo, DateOnly fechaAltaPorDefecto, string? empleado = null)
     {
+        empleado ??= EmpleadoDeArchivo(origen);
         var resultado = new CuadranteLeido();
         var porCodigo = catalogo.ToDictionary(m => m.Codigo);
 
@@ -132,7 +137,8 @@ public static partial class Cuadrante
                 Nif = nif,
                 Tipo = tipo,
                 FechaAlta = anotado.FechaAlta ?? fechaAltaPorDefecto,
-                FechaBaja = anotado.FechaBaja
+                FechaBaja = anotado.FechaBaja,
+                Empleado = empleado
             };
             if (anotado.Aviso is not null) cliente.Avisos.Add(anotado.Aviso);
             if (nif.Length == 0) cliente.Avisos.Add("Sin NIF: hay que completarlo a mano.");
@@ -173,6 +179,31 @@ public static partial class Cuadrante
         return resultado;
     }
 
+    [GeneratedRegex(@"[^\p{L}]+")]
+    private static partial Regex NoLetras();
+
+    private static readonly HashSet<string> PalabrasArchivo = new(StringComparer.Ordinal)
+    {
+        "cuadrante", "cuadrantes", "copia", "de", "del", "la", "el", "xlsx", "xls", "t", "trimestre", "trim", "anual",
+        "fisicas", "fisica", "personas", "persona", "pf", "sociedades", "sociedad", "soc", "sl", "final", "nuevo", "version"
+    };
+
+    /// <summary>
+    /// Deduce el empleado del nombre del archivo: "CUADRANTE NURIA.xlsx" → "Nuria",
+    /// "CUADRANTE NURIA 3T 2026 SOCIEDADES.xlsx" → "Nuria". Devuelve null si no queda ningún nombre.
+    /// </summary>
+    public static string? EmpleadoDeArchivo(string? nombreArchivo)
+    {
+        if (string.IsNullOrWhiteSpace(nombreArchivo)) return null;
+        var sinExtension = Path.GetFileNameWithoutExtension(nombreArchivo);
+        var palabras = NoLetras().Split(TextoBusqueda.Normalizar(sinExtension))
+            .Where(p => p.Length > 1 && !PalabrasArchivo.Contains(p))
+            .ToList();
+        if (palabras.Count == 0) return null;
+        var nombre = string.Join(" ", palabras);
+        return System.Globalization.CultureInfo.GetCultureInfo("es-ES").TextInfo.ToTitleCase(nombre);
+    }
+
     private static readonly string[] Totales = { "total", "totales", "suma", "subtotal" };
 
     private static bool EsFilaDeTotales(string nombre) => Totales.Contains(TextoBusqueda.Normalizar(nombre).TrimEnd(':', '.'));
@@ -193,7 +224,7 @@ public static partial class Cuadrante
         var copia = new ClienteImportado
         {
             Origen = c.Origen, Fila = c.Fila, Nombre = c.Nombre, Nif = c.Nif, Tipo = c.Tipo,
-            FechaAlta = c.FechaAlta, FechaBaja = fechaBaja
+            FechaAlta = c.FechaAlta, FechaBaja = fechaBaja, Empleado = c.Empleado
         };
         copia.Avisos.AddRange(c.Avisos);
         copia.Modelos.AddRange(c.Modelos);

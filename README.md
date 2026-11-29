@@ -28,6 +28,10 @@ Para crear una migración nueva:
 dotnet ef migrations add NombreMigracion --project src/AgendaLogar.Core --output-dir Datos/Migraciones
 ```
 
+## Despliegue
+
+Base de datos en Azure SQL, carga de todos los clientes e instalador ClickOnce: ver [`docs/despliegue/README.md`](docs/despliegue/README.md).
+
 ## Importar los clientes desde los cuadrantes Excel (RF-60)
 
 Primero se hace una **simulación**, que no guarda nada y muestra un informe con lo que hay que revisar:
@@ -45,6 +49,19 @@ Si el informe es correcto, se repite con `--aplicar`. Se puede ejecutar varias v
 | `--fecha-alta <d-m-aaaa>` | Fecha de alta cuando el cuadrante no la indica (por defecto 1-1-2000). |
 | `--conexion "<cadena>"` | Base de datos (por defecto, LocalDB o la variable `AGENDALOGAR_CONNECTION`). |
 | `--aplicar` | Guarda los cambios. |
+
+**Todos los clientes de la gestoría están en los cuadrantes.** Lo recomendable es pasar todos los cuadrantes a la vez
+(una carpeta con todos) para que el importador los junte sin duplicados:
+
+```
+dotnet run --project tools/AgendaLogar.Importador -- "C:\Cuadrantes\Fisicas" --tipo fisica --recapitulacion recap-fisicas.xlsx
+```
+
+- `--recapitulacion <archivo.xlsx>` guarda un Excel con **todos los clientes únicos** (nombre, NIF, tipo, alta, baja, modelos,
+  empleado, cuadrantes de origen y avisos) y un resumen por tipo y por empleado. Revísalo antes de aplicar.
+- El empleado de cada cuadrante se deduce del nombre del archivo (`CUADRANTE NURIA.xlsx` → Nuria).
+- `--asignar-en "4T 2026"` (con `--aplicar`) crea ese periodo si no existe y asigna a cada cliente el empleado de su cuadrante.
+  Los empleados tienen que existir antes como usuarios (Empleados).
 
 Se interpreta: `X` (lleva el modelo), `X(A22-7-24)` (desde esa fecha), `( A 1-1-2026)` en el nombre (alta),
 `BAJA 30-10-2026` (baja), `NO` (no lo lleva) y cualquier otro texto como nota (avisando para revisarlo).
