@@ -40,6 +40,13 @@ public sealed record MiAsignacion(
         : "Sin cambios todavía";
 }
 
+/// <summary>Un cambio del historial de una asignación, con los valores en texto legible (RNF-05).</summary>
+public sealed record CambioRegistrado(DateTime Fecha, string Usuario, string Campo, string Antes, string Despues)
+{
+    public string Texto => $"{Campo}: {Antes} → {Despues}";
+    public string Cabecera => $"{Fecha:dd/MM/yyyy HH:mm} · {Usuario}";
+}
+
 /// <summary>Cambios de la ficha del cliente (CU-05, CU-06, CU-07).</summary>
 public sealed record CambiosFicha(EstadoAsignacion Estado, decimal? Importe, string? Observaciones);
 
@@ -180,6 +187,49 @@ public class ServicioMisAsignaciones
         await db.SaveChangesAsync(ct);
 
         return (await AsignacionesAsync(a.PeriodoId, a.UsuarioId, ct)).Single(x => x.Id == a.Id);
+    }
+
+    /// <summary>
+    /// RNF-05: historial de cambios de una asignación, del más reciente al más antiguo.
+    /// Lo pueden ver el empleado asignado y el administrador.
+    /// </summary>
+    public async Task<IReadOnlyList<CambioRegistrado>> HistorialAsync(int asignacionId, CancellationToken ct = default)
+    {
+        _acceso.RequerirSesion();
+        await using var db = await _fabrica.CreateDbContextAsync(ct);
+        var a = await db.Asignaciones.AsNoTracking().SingleOrDefaultAsync(x => x.Id == asignacionId, ct)
+            ?? throw new ReglaNegocioException("La asignación no existe.");
+        _acceso.RequerirPropietarioOAdmin(a.UsuarioId);
+
+        var registros = await db.HistorialAsignaciones.AsNoTracking()
+            .Where(h => h.AsignacionId == asignacionId)
+            .Select(h => new { h.Id, h.Fecha, Usuario = h.Usuario.Nombre, h.Campo, h.ValorAnterior, h.ValorNuevo })
+            .ToListAsync(ct);
+        var nombres = await db.Usuarios.AsNoTracking().ToDictionaryAsync(u => u.Id.ToString(), u => u.Nombre, ct);
+
+        string Legible(string campo, string? valor)
+        {
+            if (string.IsNullOrEmpty(valor))
+                return campo == "Empleado" ? ClienteResumen.SinAsignar : "(vacío)";
+            return campo switch
+            {
+                "Estado" => Enum.TryParse<EstadoAsignacion>(valor, out var e) ? e switch
+                {
+                    EstadoAsignacion.Hecho => "Hecho",
+                    EstadoAsignacion.ListoParaMandar => "Listo para mandar",
+                    _ => "Pendiente"
+                } : valor,
+                "Importe" => decimal.TryParse(valor, NumberStyles.Number, CultureInfo.InvariantCulture, out var i)
+                    ? i.ToString("N2", new CultureInfo("es-ES")) + " €" : valor,
+                "Empleado" => nombres.TryGetValue(valor, out var n) ? n : valor,
+                _ => valor
+            };
+        }
+
+        return registros
+            .OrderByDescending(r => r.Fecha).ThenByDescending(r => r.Id)
+            .Select(r => new CambioRegistrado(r.Fecha, r.Usuario, r.Campo, Legible(r.Campo, r.ValorAnterior), Legible(r.Campo, r.ValorNuevo)))
+            .ToList();
     }
 
     /// <summary>

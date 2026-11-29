@@ -37,10 +37,14 @@
         <!-- Cabecera con el selector de periodo -->
         <c:CabeceraPagina Titulo="{Binding Titulo}" Subtitulo="{Binding Subtitulo}" Icono="{Binding Icono}">
             <c:CabeceraPagina.Acciones>
-                <StackPanel Orientation="Horizontal" Visibility="{Binding HayPeriodo, Converter={StaticResource BoolAVisibilidad}}">
-                    <TextBlock Text="Periodo" Foreground="{StaticResource Blanco}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                    <ComboBox Width="180" ItemsSource="{Binding Periodos}" DisplayMemberPath="Texto"
-                              SelectedItem="{Binding PeriodoSeleccionado}" />
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="← Volver al seguimiento" Command="{Binding VolverCommand}" Style="{StaticResource BotonClaro}"
+                            Margin="0,0,16,0" Visibility="{Binding EsDetalle, Converter={StaticResource BoolAVisibilidad}}" />
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding HayPeriodo, Converter={StaticResource BoolAVisibilidad}}">
+                        <TextBlock Text="Periodo" Foreground="{StaticResource Blanco}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <ComboBox Width="180" ItemsSource="{Binding Periodos}" DisplayMemberPath="Texto"
+                                  SelectedItem="{Binding PeriodoSeleccionado}" />
+                    </StackPanel>
                 </StackPanel>
             </c:CabeceraPagina.Acciones>
         </c:CabeceraPagina>
@@ -143,9 +147,9 @@
 
             <!-- Mensajes cuando no hay nada que mostrar -->
             <StackPanel Grid.Row="1" Panel.ZIndex="1" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
-                <TextBlock Text="No tienes clientes asignados en este periodo." Foreground="{StaticResource Gris}" FontSize="14"
+                <TextBlock Text="No hay clientes asignados en este periodo." Foreground="{StaticResource Gris}" FontSize="14"
                            Visibility="{Binding SinAsignaciones, Converter={StaticResource BoolAVisibilidad}}" />
-                <TextBlock Text="No tienes clientes de este tipo en este periodo." Foreground="{StaticResource Gris}" FontSize="14"
+                <TextBlock Text="No hay clientes de este tipo en este periodo." Foreground="{StaticResource Gris}" FontSize="14"
                            Visibility="{Binding PestanaVacia, Converter={StaticResource BoolAVisibilidad}}" />
                 <TextBlock Text="Ningún cliente coincide con el filtro." Foreground="{StaticResource Gris}" FontSize="14"
                            Visibility="{Binding SinResultados, Converter={StaticResource BoolAVisibilidad}}" />
@@ -268,6 +272,23 @@
 
                             <TextBlock Text="{Binding Seleccionada.UltimaModificacion}" FontSize="12" Foreground="{StaticResource Gris}"
                                        Margin="0,12,0,0" TextWrapping="Wrap" />
+
+                            <!-- Historial de cambios (RNF-05) -->
+                            <Expander Header="Historial de cambios" Margin="0,14,0,0" Foreground="{StaticResource TurquesaOscuro}"
+                                      FontWeight="SemiBold" Visibility="{Binding HayHistorial, Converter={StaticResource BoolAVisibilidad}}">
+                                <ItemsControl ItemsSource="{Binding HistorialFicha}" Margin="0,8,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{StaticResource Turquesa}" BorderThickness="2,0,0,0" Padding="10,2" Margin="0,0,0,8">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Cabecera}" FontSize="11" FontWeight="Normal" Foreground="{StaticResource Gris}" />
+                                                    <TextBlock Text="{Binding Texto}" FontSize="12" FontWeight="Normal" Foreground="{StaticResource Negro}" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Expander>
                         </StackPanel>
                     </ScrollViewer>
                 </DockPanel>

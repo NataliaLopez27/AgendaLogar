@@ -45,10 +45,12 @@ public partial class App : Application
         servicios.AddSingleton<ServicioClientes>();
         servicios.AddSingleton<ServicioPeriodos>();
         servicios.AddSingleton<ServicioMisAsignaciones>();
+        servicios.AddSingleton<ServicioSeguimiento>();
 
         // Navegación
         servicios.AddSingleton<INavegacionService, NavegacionService>();
         servicios.AddSingleton<IDialogos, DialogosWpf>();
+        servicios.AddSingleton<ContextoSeguimiento>();
         servicios.AddSingleton<Func<Type, ViewModelBase>>(sp => tipo => (ViewModelBase)sp.GetRequiredService(tipo));
 
         // ViewModels y ventana principal
@@ -59,6 +61,8 @@ public partial class App : Application
         servicios.AddTransient<CambiarPasswordViewModel>();
         servicios.AddTransient<MisAsignacionesTrimestralViewModel>();
         servicios.AddTransient<MisAsignacionesAnualViewModel>();
+        servicios.AddTransient<SeguimientoViewModel>();
+        servicios.AddTransient<DetalleEmpleadoViewModel>();
         servicios.AddTransient<PeriodosViewModel>();
         servicios.AddTransient<ClientesViewModel>();
         servicios.AddTransient<EmpleadosViewModel>();

@@ -29,8 +29,11 @@ public partial class MainViewModel : ObservableObject
 
     public string Titulo => "Logar Asesores";
 
-    /// <summary>Nombre del tipo de la vista actual, para resaltar la opción del menú.</summary>
-    public string? SeccionActual => VistaActual?.GetType().Name;
+    /// <summary>Nombre del tipo de la vista actual, para resaltar la opción del menú.
+    /// El detalle de un empleado se considera parte de Seguimiento.</summary>
+    public string? SeccionActual => VistaActual is DetalleEmpleadoViewModel
+        ? nameof(SeguimientoViewModel)
+        : VistaActual?.GetType().Name;
 
     /// <summary>El menú solo se ve con sesión iniciada y fuera del cambio obligatorio de contraseña.</summary>
     public bool MostrarMenu => _sesion.Iniciada
@@ -52,6 +55,9 @@ public partial class MainViewModel : ObservableObject
 
     [RelayCommand]
     private void IrAAnual() => _navegacion.NavegarA<MisAsignacionesAnualViewModel>();
+
+    [RelayCommand(CanExecute = nameof(EsAdmin))]
+    private void IrASeguimiento() => _navegacion.NavegarA<SeguimientoViewModel>();
 
     [RelayCommand(CanExecute = nameof(EsAdmin))]
     private void IrAPeriodos() => _navegacion.NavegarA<PeriodosViewModel>();
@@ -84,6 +90,7 @@ public partial class MainViewModel : ObservableObject
         IrAEmpleadosCommand.NotifyCanExecuteChanged();
         IrAClientesCommand.NotifyCanExecuteChanged();
         IrAPeriodosCommand.NotifyCanExecuteChanged();
+        IrASeguimientoCommand.NotifyCanExecuteChanged();
     }
 
     private static string ObtenerIniciales(string? nombre)
