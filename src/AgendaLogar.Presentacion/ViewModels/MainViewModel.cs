@@ -47,6 +47,12 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(EsAdmin))]
     private void IrACatalogoModelos() => _navegacion.NavegarA<CatalogoModelosViewModel>();
 
+    [RelayCommand]
+    private void IrATrimestral() => _navegacion.NavegarA<MisAsignacionesTrimestralViewModel>();
+
+    [RelayCommand]
+    private void IrAAnual() => _navegacion.NavegarA<MisAsignacionesAnualViewModel>();
+
     [RelayCommand(CanExecute = nameof(EsAdmin))]
     private void IrAPeriodos() => _navegacion.NavegarA<PeriodosViewModel>();
 

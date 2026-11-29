@@ -29,6 +29,12 @@
             <DataTemplate DataType="{x:Type vm:CambiarPasswordViewModel}">
                 <v:CambiarPasswordView />
             </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:MisAsignacionesTrimestralViewModel}">
+                <v:MisAsignacionesView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:MisAsignacionesAnualViewModel}">
+                <v:MisAsignacionesView />
+            </DataTemplate>
             <DataTemplate DataType="{x:Type vm:PeriodosViewModel}">
                 <v:PeriodosView />
             </DataTemplate>

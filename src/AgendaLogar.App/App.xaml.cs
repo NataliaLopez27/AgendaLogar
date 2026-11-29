@@ -44,6 +44,7 @@ public partial class App : Application
         servicios.AddSingleton<ServicioUsuarios>();
         servicios.AddSingleton<ServicioClientes>();
         servicios.AddSingleton<ServicioPeriodos>();
+        servicios.AddSingleton<ServicioMisAsignaciones>();
 
         // Navegación
         servicios.AddSingleton<INavegacionService, NavegacionService>();
@@ -56,6 +57,8 @@ public partial class App : Application
         servicios.AddTransient<LoginViewModel>();
         servicios.AddTransient<InicioViewModel>();
         servicios.AddTransient<CambiarPasswordViewModel>();
+        servicios.AddTransient<MisAsignacionesTrimestralViewModel>();
+        servicios.AddTransient<MisAsignacionesAnualViewModel>();
         servicios.AddTransient<PeriodosViewModel>();
         servicios.AddTransient<ClientesViewModel>();
         servicios.AddTransient<EmpleadosViewModel>();

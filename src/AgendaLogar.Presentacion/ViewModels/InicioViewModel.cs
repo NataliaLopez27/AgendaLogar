@@ -4,10 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AgendaLogar.Presentacion.ViewModels;
 
-/// <summary>
-/// Pantalla de inicio tras iniciar sesión, con accesos directos.
-/// En el hito 4 mostrará "Mis asignaciones · Trimestral" (CU-01, paso 3).
-/// </summary>
+/// <summary>Pantalla de inicio con accesos directos. Tras iniciar sesión se abre "Mis asignaciones · Trimestral".</summary>
 public partial class InicioViewModel : ViewModelBase
 {
     private readonly INavegacionService _navegacion;
@@ -30,6 +27,12 @@ public partial class InicioViewModel : ViewModelBase
 
     [RelayCommand]
     private void IrACambiarPassword() => _navegacion.NavegarA<CambiarPasswordViewModel>();
+
+    [RelayCommand]
+    private void IrAMisAsignaciones() => _navegacion.NavegarA<MisAsignacionesTrimestralViewModel>();
+
+    [RelayCommand]
+    private void IrAMisAsignacionesAnuales() => _navegacion.NavegarA<MisAsignacionesAnualViewModel>();
 
     [RelayCommand]
     private void IrAPeriodos() => _navegacion.NavegarA<PeriodosViewModel>();
