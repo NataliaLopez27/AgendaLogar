@@ -35,6 +35,9 @@ public partial class InicioViewModel : ViewModelBase
     private void IrAMisAsignacionesAnuales() => _navegacion.NavegarA<MisAsignacionesAnualViewModel>();
 
     [RelayCommand]
+    private void IrASeguimiento() => _navegacion.NavegarA<SeguimientoViewModel>();
+
+    [RelayCommand]
     private void IrAPeriodos() => _navegacion.NavegarA<PeriodosViewModel>();
 
     [RelayCommand]

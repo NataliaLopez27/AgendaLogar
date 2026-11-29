@@ -23,19 +23,35 @@ public abstract partial class MisAsignacionesViewModel : ViewModelBase
 {
     private readonly ServicioMisAsignaciones _servicio;
     private readonly bool _anual;
+    private readonly int? _usuarioId;
+    private readonly int? _periodoInicialId;
+    private readonly string? _nombreEmpleado;
     private List<MiAsignacion> _todas = new();
     private bool _cargando;
 
-    protected MisAsignacionesViewModel(ServicioMisAsignaciones servicio, bool anual)
+    /// <param name="usuarioId">Empleado cuyas asignaciones se ven; null = el usuario conectado.</param>
+    /// <param name="periodoInicialId">Periodo que se abre; null = el periodo en curso.</param>
+    protected MisAsignacionesViewModel(ServicioMisAsignaciones servicio, bool anual,
+        int? usuarioId = null, int? periodoInicialId = null, string? nombreEmpleado = null)
     {
         _servicio = servicio;
         _anual = anual;
+        _usuarioId = usuarioId;
+        _periodoInicialId = periodoInicialId;
+        _nombreEmpleado = nombreEmpleado;
     }
 
-    public string Titulo => _anual ? "Mis asignaciones · Anual" : "Mis asignaciones · Trimestral";
-    public string Subtitulo => _anual
-        ? "Tus clientes de la campaña anual: 390, 190, 180, 347 y Renta."
-        : "Tus clientes del trimestre. Pulsa sobre uno para abrir su ficha.";
+    /// <summary>true cuando el administrador ve el detalle de otro empleado (RF-51).</summary>
+    public bool EsDetalle => _usuarioId is not null;
+
+    public string Titulo => EsDetalle
+        ? $"{_nombreEmpleado} · {(_anual ? "Anual" : "Trimestral")}"
+        : _anual ? "Mis asignaciones · Anual" : "Mis asignaciones · Trimestral";
+    public string Subtitulo => EsDetalle
+        ? $"Los clientes de {_nombreEmpleado}, tal y como los ve. Puedes abrir sus fichas."
+        : _anual
+            ? "Tus clientes de la campaña anual: 390, 190, 180, 347 y Renta."
+            : "Tus clientes del trimestre. Pulsa sobre uno para abrir su ficha.";
     public string Icono => _anual ? "" : "";
 
     [ObservableProperty]
@@ -72,7 +88,8 @@ public abstract partial class MisAsignacionesViewModel : ViewModelBase
             var periodos = await _servicio.PeriodosAsync(_anual);
             Periodos.Clear();
             foreach (var p in periodos) Periodos.Add(p);
-            PeriodoSeleccionado = ServicioMisAsignaciones.PeriodoPorDefecto(periodos, DateOnly.FromDateTime(DateTime.Today));
+            PeriodoSeleccionado = periodos.FirstOrDefault(p => p.Id == _periodoInicialId)
+                ?? ServicioMisAsignaciones.PeriodoPorDefecto(periodos, DateOnly.FromDateTime(DateTime.Today));
         });
         _cargando = false;
         OnPropertyChanged(nameof(NoHayPeriodos));
@@ -92,7 +109,7 @@ public abstract partial class MisAsignacionesViewModel : ViewModelBase
         var idSeleccionada = Seleccionada?.Id;
         await Ejecutar(async () =>
         {
-            _todas = (await _servicio.AsignacionesAsync(p.Id)).ToList();
+            _todas = (await _servicio.AsignacionesAsync(p.Id, _usuarioId)).ToList();
 
             // RF-11: si no hay clientes de un tipo pero sí del otro, se abre la pestaña que tiene clientes.
             var fisicas = _todas.Count(a => a.Tipo == TipoCliente.Fisica);
@@ -216,10 +233,34 @@ public abstract partial class MisAsignacionesViewModel : ViewModelBase
     [ObservableProperty]
     private string? _errorFicha;
 
+    /// <summary>RNF-05: cambios registrados del cliente seleccionado.</summary>
+    public ObservableCollection<CambioRegistrado> HistorialFicha { get; } = new();
+
+    public bool HayHistorial => HistorialFicha.Count > 0;
+
+    private async Task CargarHistorialAsync(int asignacionId)
+    {
+        try
+        {
+            var cambios = await _servicio.HistorialAsync(asignacionId);
+            if (Seleccionada?.Id != asignacionId) return;
+            HistorialFicha.Clear();
+            foreach (var c in cambios) HistorialFicha.Add(c);
+        }
+        catch (Exception)
+        {
+            // El historial es informativo: si falla, la ficha se puede usar igual.
+        }
+        OnPropertyChanged(nameof(HayHistorial));
+    }
+
     partial void OnSeleccionadaChanged(MiAsignacion? value)
     {
         ErrorFicha = null;
+        HistorialFicha.Clear();
+        OnPropertyChanged(nameof(HayHistorial));
         if (value is null) return;
+        _ = CargarHistorialAsync(value.Id);
         _fichaListo = value.Estado == EstadoAsignacion.ListoParaMandar;
         _fichaHecho = value.Estado != EstadoAsignacion.Pendiente;
         OnPropertyChanged(nameof(FichaListo));
@@ -304,6 +345,23 @@ public abstract partial class MisAsignacionesViewModel : ViewModelBase
             Ocupado = false;
         }
     }
+}
+
+/// <summary>RF-51: el administrador ve las asignaciones de un empleado con su misma vista.</summary>
+[Navegacion.SoloAdministrador]
+public sealed partial class DetalleEmpleadoViewModel : MisAsignacionesViewModel
+{
+    private readonly Navegacion.INavegacionService _navegacion;
+
+    public DetalleEmpleadoViewModel(ServicioMisAsignaciones servicio, Navegacion.ContextoSeguimiento contexto,
+        Navegacion.INavegacionService navegacion)
+        : base(servicio, contexto.EsAnual, contexto.EmpleadoId, contexto.PeriodoId, contexto.EmpleadoNombre)
+    {
+        _navegacion = navegacion;
+    }
+
+    [RelayCommand]
+    private void Volver() => _navegacion.NavegarA<SeguimientoViewModel>();
 }
 
 /// <summary>CU-03: mis asignaciones del trimestre.</summary>
