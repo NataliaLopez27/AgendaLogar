@@ -17,17 +17,54 @@ public partial class SeguimientoViewModel : ViewModelBase
     private readonly ServicioSeguimiento _seguimiento;
     private readonly INavegacionService _navegacion;
     private readonly ContextoSeguimiento _contexto;
+    private readonly ServicioExportacion? _exportacion;
+    private readonly IDialogos? _dialogos;
     private bool _cargando;
 
-    public SeguimientoViewModel(ServicioSeguimiento seguimiento, INavegacionService navegacion, ContextoSeguimiento contexto)
+    public SeguimientoViewModel(ServicioSeguimiento seguimiento, INavegacionService navegacion, ContextoSeguimiento contexto,
+        ServicioExportacion? exportacion = null, IDialogos? dialogos = null)
     {
         _seguimiento = seguimiento;
         _navegacion = navegacion;
         _contexto = contexto;
+        _exportacion = exportacion;
+        _dialogos = dialogos;
     }
 
     [ObservableProperty]
     private string? _error;
+
+    [ObservableProperty]
+    private string? _aviso;
+
+    // ---------------- Exportar a Excel (CU-20) ----------------
+
+    /// <summary>Exporta el periodo completo.</summary>
+    [RelayCommand]
+    private Task ExportarPeriodoAsync() => ExportarAsync(null);
+
+    /// <summary>Exporta solo los clientes de un empleado.</summary>
+    [RelayCommand]
+    private Task ExportarEmpleadoAsync(ProgresoEmpleado? empleado) => empleado is null ? Task.CompletedTask : ExportarAsync(empleado);
+
+    private async Task ExportarAsync(ProgresoEmpleado? empleado)
+    {
+        if (_exportacion is null || _dialogos is null || PeriodoSeleccionado is not { } p) return;
+        var ruta = _dialogos.ElegirArchivoParaGuardar(
+            ServicioExportacion.NombreArchivo(p.Nombre, empleado?.Nombre), "Libro de Excel (*.xlsx)|*.xlsx");
+        if (ruta is null) return;
+
+        Aviso = null;
+        var hecho = false;
+        await Ejecutar(async () =>
+        {
+            await using (var archivo = File.Create(ruta))
+                await _exportacion.ExportarPeriodoAsync(p.Id, empleado?.UsuarioId, archivo);
+            Aviso = $"Exportado a {Path.GetFileName(ruta)}.";
+            hecho = true;
+        });
+        if (hecho) _dialogos.Abrir(ruta);
+    }
 
     public ObservableCollection<PeriodoOpcion> Periodos { get; } = new();
 

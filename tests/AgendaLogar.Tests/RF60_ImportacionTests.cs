@@ -223,8 +223,9 @@ public class RF60_ImportacionTests
 
         var r = await new ImportadorClientes(e.Bd).ImportarAsync(t3.Clientes.Concat(t4.Clientes), aplicar: true);
 
-        Assert.Single(r.Creados);
-        Assert.Contains("se añaden 1 modelo", r.Omitidos.Single().Motivo);
+        var unico = Assert.Single(r.Creados);
+        Assert.Empty(r.Omitidos);
+        Assert.Equal(2, unico.Origenes.Count);
         Assert.Equal("111, 303", (await e.Servicio.ListarAsync()).Single().Modelos);
     }
 

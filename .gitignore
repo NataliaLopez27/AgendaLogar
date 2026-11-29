@@ -482,3 +482,12 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Configuración con la cadena de conexión real (contraseña de Azure SQL): nunca se sube
+appsettings.Local.json
+
+# Instalador publicado
+**/bin/publish/
+
+# El perfil ClickOnce no tiene secretos: se sube para que cualquiera pueda publicar
+!src/AgendaLogar.App/Properties/PublishProfiles/ClickOnce.pubxml
