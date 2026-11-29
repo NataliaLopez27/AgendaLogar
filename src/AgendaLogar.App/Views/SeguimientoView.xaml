@@ -37,6 +37,8 @@
                     <TextBlock Text="Periodo" Foreground="{StaticResource Blanco}" VerticalAlignment="Center" Margin="0,0,10,0" />
                     <ComboBox Width="180" ItemsSource="{Binding Periodos}" DisplayMemberPath="Texto"
                               SelectedItem="{Binding PeriodoSeleccionado}" />
+                    <Button Content="Exportar a Excel" Command="{Binding ExportarPeriodoCommand}" Style="{StaticResource BotonClaro}"
+                            Margin="12,0,0,0" ToolTip="Descarga el cuadrante completo del periodo" />
                 </StackPanel>
             </c:CabeceraPagina.Acciones>
         </c:CabeceraPagina>
@@ -44,6 +46,10 @@
         <StackPanel Grid.Row="1" Margin="0,10,0,0">
             <Border Style="{StaticResource CajaError}" Visibility="{Binding Error, Converter={StaticResource TextoAVisibilidad}}">
                 <TextBlock Text="{Binding Error}" Foreground="{StaticResource Error}" TextWrapping="Wrap" />
+            </Border>
+            <Border Style="{StaticResource CajaError}" Background="{StaticResource TurquesaClaro}"
+                    Visibility="{Binding Aviso, Converter={StaticResource TextoAVisibilidad}}">
+                <TextBlock Text="{Binding Aviso}" Foreground="{StaticResource TurquesaOscuro}" TextWrapping="Wrap" />
             </Border>
             <Border Style="{StaticResource Tarjeta}" Margin="0,16,0,0"
                     Visibility="{Binding NoHayPeriodos, Converter={StaticResource BoolAVisibilidad}}">
@@ -155,11 +161,16 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Width="130">
+                        <DataGridTemplateColumn Width="200">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Button Content="Ver detalle" Style="{StaticResource BotonSecundario}" Padding="12,5" FontSize="12"
-                                            Command="{Binding DataContext.VerDetalleCommand, ElementName=Raiz}" CommandParameter="{Binding}" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="Ver detalle" Style="{StaticResource BotonSecundario}" Padding="12,5" FontSize="12"
+                                                Command="{Binding DataContext.VerDetalleCommand, ElementName=Raiz}" CommandParameter="{Binding}" />
+                                        <Button Content="Excel" Style="{StaticResource BotonSecundario}" Padding="12,5" FontSize="12" Margin="6,0,0,0"
+                                                ToolTip="Descarga el cuadrante de este empleado"
+                                                Command="{Binding DataContext.ExportarEmpleadoCommand, ElementName=Raiz}" CommandParameter="{Binding}" />
+                                    </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>

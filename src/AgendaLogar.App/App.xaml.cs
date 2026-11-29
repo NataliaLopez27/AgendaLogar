@@ -46,6 +46,7 @@ public partial class App : Application
         servicios.AddSingleton<ServicioPeriodos>();
         servicios.AddSingleton<ServicioMisAsignaciones>();
         servicios.AddSingleton<ServicioSeguimiento>();
+        servicios.AddSingleton<ServicioExportacion>();
 
         // Navegación
         servicios.AddSingleton<INavegacionService, NavegacionService>();
