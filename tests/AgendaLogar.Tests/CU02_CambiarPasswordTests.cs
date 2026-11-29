@@ -70,7 +70,7 @@ public class CU02_CambiarPasswordTests
     }
 
     [Fact]
-    public async Task ViewModel_obligatorio_va_al_inicio_al_guardar()
+    public async Task ViewModel_obligatorio_va_a_mis_asignaciones_al_guardar()
     {
         using var bd = new BaseDatosPrueba();
         Datos.CrearUsuario(bd, "nuevo", "temporal1", debeCambiar: true);
@@ -85,7 +85,7 @@ public class CU02_CambiarPasswordTests
         await vm.GuardarCommand.ExecuteAsync(null);
 
         Assert.Null(vm.Error);
-        Assert.Equal(typeof(InicioViewModel), nav.Destino);
+        Assert.Equal(typeof(MisAsignacionesTrimestralViewModel), nav.Destino);
     }
 
     [Fact]
