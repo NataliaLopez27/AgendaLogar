@@ -1,0 +1,225 @@
+<UserControl x:Class="AgendaLogar.App.Views.SeguimientoView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:AgendaLogar.Presentacion.ViewModels;assembly=AgendaLogar.Presentacion"
+             xmlns:c="clr-namespace:AgendaLogar.App.Controles"
+             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="760"
+             d:DataContext="{d:DesignInstance Type=vm:SeguimientoViewModel}"
+             x:Name="Raiz">
+    <UserControl.Resources>
+        <!-- Tarjeta de un número del resumen -->
+        <Style x:Key="Cifra" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource FuenteTitulo}" />
+            <Setter Property="FontSize" Value="32" />
+            <Setter Property="Foreground" Value="{StaticResource Negro}" />
+        </Style>
+        <Style x:Key="CifraEtiqueta" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{StaticResource Gris}" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="36,30">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Cabecera con el selector de periodo -->
+        <c:CabeceraPagina Titulo="Seguimiento" Icono="&#xE9D2;"
+                          Subtitulo="Cómo va el trabajo de cada empleado en el periodo.">
+            <c:CabeceraPagina.Acciones>
+                <StackPanel Orientation="Horizontal" Visibility="{Binding HayPeriodo, Converter={StaticResource BoolAVisibilidad}}">
+                    <TextBlock Text="Periodo" Foreground="{StaticResource Blanco}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <ComboBox Width="180" ItemsSource="{Binding Periodos}" DisplayMemberPath="Texto"
+                              SelectedItem="{Binding PeriodoSeleccionado}" />
+                </StackPanel>
+            </c:CabeceraPagina.Acciones>
+        </c:CabeceraPagina>
+
+        <StackPanel Grid.Row="1" Margin="0,10,0,0">
+            <Border Style="{StaticResource CajaError}" Visibility="{Binding Error, Converter={StaticResource TextoAVisibilidad}}">
+                <TextBlock Text="{Binding Error}" Foreground="{StaticResource Error}" TextWrapping="Wrap" />
+            </Border>
+            <Border Style="{StaticResource Tarjeta}" Margin="0,16,0,0"
+                    Visibility="{Binding NoHayPeriodos, Converter={StaticResource BoolAVisibilidad}}">
+                <TextBlock Text="Todavía no hay periodos. Créalos en «Periodos»." Foreground="{StaticResource Gris}" FontSize="14" />
+            </Border>
+        </StackPanel>
+
+        <!-- Cifras del periodo -->
+        <UniformGrid Grid.Row="2" Rows="1" Columns="5" Margin="0,18,0,0"
+                     Visibility="{Binding HayPeriodo, Converter={StaticResource BoolAVisibilidad}}">
+            <Border Style="{StaticResource Tarjeta}" Padding="18,14" Margin="0,0,12,0">
+                <StackPanel>
+                    <TextBlock Text="Progreso" Style="{StaticResource CifraEtiqueta}" />
+                    <TextBlock Text="{Binding Porcentaje, StringFormat={}{0:0}%}" Style="{StaticResource Cifra}" Foreground="{StaticResource TurquesaOscuro}" />
+                    <ProgressBar Value="{Binding Porcentaje, Mode=OneWay}" Maximum="100" Height="6" Margin="0,4,0,4"
+                                 Foreground="{StaticResource Exito}" Background="{StaticResource GrisLinea}" BorderThickness="0" />
+                    <TextBlock Text="{Binding TextoTotal}" Style="{StaticResource CifraEtiqueta}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+            <Button Command="{Binding VerPendientesDeCommand}" Cursor="Hand" Margin="0,0,12,0" ToolTip="Ver todos los pendientes">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Fondo" Style="{StaticResource Tarjeta}" Padding="18,14">
+                            <StackPanel>
+                                <TextBlock Text="Pendientes de hacer" Style="{StaticResource CifraEtiqueta}" />
+                                <TextBlock Text="{Binding Pendientes}" Style="{StaticResource Cifra}" Foreground="#B26A00" />
+                                <TextBlock Text="Ver la lista →" Style="{StaticResource CifraEtiqueta}" Foreground="{StaticResource Turquesa}" />
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Fondo" Property="BorderBrush" Value="{StaticResource Turquesa}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+            <Border Style="{StaticResource Tarjeta}" Padding="18,14" Margin="0,0,12,0">
+                <StackPanel>
+                    <TextBlock Text="Hechos, sin mandar" Style="{StaticResource CifraEtiqueta}" />
+                    <TextBlock Text="{Binding Hechos}" Style="{StaticResource Cifra}" Foreground="{StaticResource TurquesaOscuro}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Tarjeta}" Padding="18,14" Margin="0,0,12,0">
+                <StackPanel>
+                    <TextBlock Text="Listos para mandar" Style="{StaticResource CifraEtiqueta}" />
+                    <TextBlock Text="{Binding Listos}" Style="{StaticResource Cifra}" Foreground="{StaticResource Exito}" />
+                </StackPanel>
+            </Border>
+            <Button Command="{Binding VerSinAsignarCommand}" Cursor="Hand" ToolTip="Ver los pendientes sin asignar">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Fondo" Style="{StaticResource Tarjeta}" Padding="18,14">
+                            <StackPanel>
+                                <TextBlock Text="Sin asignar" Style="{StaticResource CifraEtiqueta}" />
+                                <TextBlock Text="{Binding SinAsignar}" Style="{StaticResource Cifra}" Foreground="{StaticResource Gris}" />
+                                <TextBlock Text="Ver la lista →" Style="{StaticResource CifraEtiqueta}" Foreground="{StaticResource Turquesa}" />
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Fondo" Property="BorderBrush" Value="{StaticResource Turquesa}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+        </UniformGrid>
+
+        <!-- Contenido: resumen por empleado o lista de pendientes -->
+        <Grid Grid.Row="3" Margin="0,18,0,0" Visibility="{Binding HayPeriodo, Converter={StaticResource BoolAVisibilidad}}">
+            <!-- Resumen por empleado (RF-50) -->
+            <Border Style="{StaticResource Tarjeta}" Padding="0" ClipToBounds="True"
+                    Visibility="{Binding VerPendientes, Converter={StaticResource BoolAVisibilidad}, ConverterParameter=Invertir}">
+                <DataGrid ItemsSource="{Binding Empleados}" BorderThickness="0" RowHeight="48">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="Empleado" Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" />
+                                        <TextBlock Text=" (desactivado)" Foreground="{StaticResource Gris}"
+                                                   Visibility="{Binding Activo, Converter={StaticResource BoolAVisibilidad}, ConverterParameter=Invertir}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Clientes" Binding="{Binding Total}" Width="90" />
+                        <DataGridTemplateColumn Header="Pendientes" Width="110">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding Pendientes}" Style="{StaticResource BotonEnlace}" Foreground="#B26A00"
+                                            FontWeight="SemiBold" ToolTip="Ver sus pendientes"
+                                            Command="{Binding DataContext.VerPendientesDeCommand, ElementName=Raiz}" CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Hechos" Binding="{Binding Hechos}" Width="90" />
+                        <DataGridTextColumn Header="Listos" Binding="{Binding Listos}" Width="90" />
+                        <DataGridTemplateColumn Header="Progreso" Width="200">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <DockPanel VerticalAlignment="Center">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding PorcentajeTexto}" Width="44" TextAlignment="Right"
+                                                   FontWeight="SemiBold" Foreground="{StaticResource TurquesaOscuro}" />
+                                        <ProgressBar Value="{Binding Porcentaje, Mode=OneWay}" Maximum="100" Height="8"
+                                                     Foreground="{StaticResource Exito}" Background="{StaticResource GrisLinea}" BorderThickness="0" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Width="130">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Content="Ver detalle" Style="{StaticResource BotonSecundario}" Padding="12,5" FontSize="12"
+                                            Command="{Binding DataContext.VerDetalleCommand, ElementName=Raiz}" CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
+
+            <!-- Pendientes de todos (RF-51b) -->
+            <Border Style="{StaticResource Tarjeta}" Padding="0"
+                    Visibility="{Binding VerPendientes, Converter={StaticResource BoolAVisibilidad}}">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="20,16,20,12">
+                        <Button DockPanel.Dock="Left" Content="← Resumen" Command="{Binding VerResumenCommand}"
+                                Style="{StaticResource BotonSecundario}" Padding="12,6" Margin="0,0,16,0" />
+                        <Border DockPanel.Dock="Right" Style="{StaticResource Pastilla}" VerticalAlignment="Center" Margin="12,0,0,0">
+                            <TextBlock Text="{Binding RecuentoPendientes}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TurquesaOscuro}" />
+                        </Border>
+                        <ComboBox DockPanel.Dock="Right" Width="170" Margin="10,0,0,0" ItemsSource="{x:Static vm:ClientesViewModel.FiltrosTipo}"
+                                  DisplayMemberPath="Texto" SelectedItem="{Binding FiltroTipo}" />
+                        <ComboBox DockPanel.Dock="Right" Width="190" ItemsSource="{Binding FiltrosEmpleado}"
+                                  DisplayMemberPath="Texto" SelectedItem="{Binding FiltroEmpleado}" />
+                        <TextBlock Text="Pendientes de hacer" FontFamily="{StaticResource FuenteTitulo}" FontSize="20"
+                                   Foreground="{StaticResource Negro}" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <Grid>
+                        <TextBlock Text="No hay clientes pendientes con estos filtros." Foreground="{StaticResource Gris}" FontSize="14"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" Panel.ZIndex="1" IsHitTestVisible="False"
+                                   Visibility="{Binding SinPendientes, Converter={StaticResource BoolAVisibilidad}}" />
+                        <DataGrid ItemsSource="{Binding ListaPendientes}" BorderThickness="0,1,0,0" BorderBrush="{StaticResource GrisLinea}">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="Empleado" Width="150">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource Pastilla}" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Empleado}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TurquesaOscuro}" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Cliente" Width="*">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Cliente}" />
+                                                <Border Style="{StaticResource Pastilla}" Background="{StaticResource ErrorFondo}" Margin="8,0,0,0"
+                                                        Visibility="{Binding EtiquetaBaja, Converter={StaticResource TextoAVisibilidad}}">
+                                                    <TextBlock Text="{Binding EtiquetaBaja}" FontSize="11" Foreground="{StaticResource Error}" />
+                                                </Border>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="NIF" Binding="{Binding Nif}" Width="110" />
+                                <DataGridTextColumn Header="Tipo" Binding="{Binding TipoTexto}" Width="130" />
+                                <DataGridTextColumn Header="Modelos" Binding="{Binding Modelos}" Width="170" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

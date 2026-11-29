@@ -44,6 +44,14 @@
                     </StackPanel>
                 </Button>
 
+                <Button Style="{StaticResource TarjetaAcceso}" Tag="&#xE9D2;" Command="{Binding IrASeguimientoCommand}"
+                        Visibility="{Binding EsAdmin, Converter={StaticResource BoolAVisibilidad}}">
+                    <StackPanel>
+                        <TextBlock Text="Seguimiento" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Negro}" />
+                        <TextBlock Text="Progreso de cada empleado y pendientes de todos." Style="{StaticResource Subtitulo}" FontSize="13" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Button>
+
                 <Button Style="{StaticResource TarjetaAcceso}" Tag="&#xE787;" Command="{Binding IrAPeriodosCommand}"
                         Visibility="{Binding EsAdmin, Converter={StaticResource BoolAVisibilidad}}">
                     <StackPanel>

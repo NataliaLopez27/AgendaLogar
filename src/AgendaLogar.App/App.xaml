@@ -35,6 +35,12 @@
             <DataTemplate DataType="{x:Type vm:MisAsignacionesAnualViewModel}">
                 <v:MisAsignacionesView />
             </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:DetalleEmpleadoViewModel}">
+                <v:MisAsignacionesView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:SeguimientoViewModel}">
+                <v:SeguimientoView />
+            </DataTemplate>
             <DataTemplate DataType="{x:Type vm:PeriodosViewModel}">
                 <v:PeriodosView />
             </DataTemplate>

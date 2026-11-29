@@ -15,7 +15,8 @@ public enum ModoPanelCliente
     Edicion,
     Baja,
     Reactivacion,
-    Modelos
+    Modelos,
+    Historico
 }
 
 /// <summary>Opción de los desplegables de tipo de cliente. Valor nulo = todos.</summary>
@@ -116,7 +117,8 @@ public partial class ClientesViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HaySeleccion))]
-    [NotifyCanExecuteChangedFor(nameof(EditarCommand), nameof(DarDeBajaCommand), nameof(ReactivarCommand), nameof(GestionarModelosCommand))]
+    [NotifyCanExecuteChangedFor(nameof(EditarCommand), nameof(DarDeBajaCommand), nameof(ReactivarCommand), nameof(GestionarModelosCommand),
+        nameof(VerHistoricoCommand))]
     private ClienteResumen? _seleccionado;
 
     /// <summary>Historial de altas y bajas del cliente seleccionado (CU-13).</summary>
@@ -131,7 +133,7 @@ public partial class ClientesViewModel : ViewModelBase
     partial void OnSeleccionadoChanged(ClienteResumen? value)
     {
         if (_recargando) return;
-        if (Modo is ModoPanelCliente.Baja or ModoPanelCliente.Reactivacion or ModoPanelCliente.Modelos
+        if (Modo is ModoPanelCliente.Baja or ModoPanelCliente.Reactivacion or ModoPanelCliente.Modelos or ModoPanelCliente.Historico
             && value?.Id != _idEditando)
             Modo = ModoPanelCliente.Ninguno;
     }
@@ -226,7 +228,7 @@ public partial class ClientesViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PanelVisible), nameof(TituloPanel), nameof(EsAlta), nameof(MostrarFormularioDatos),
         nameof(MostrarBajaReactivacion), nameof(EtiquetaFecha), nameof(Explicacion), nameof(EsModelos),
-        nameof(MostrarGuardar), nameof(TextoCancelar))]
+        nameof(MostrarGuardar), nameof(TextoCancelar), nameof(EsHistorico))]
     private ModoPanelCliente _modo;
 
     public bool MostrarBajaReactivacion => Modo is ModoPanelCliente.Baja or ModoPanelCliente.Reactivacion;
@@ -236,8 +238,33 @@ public partial class ClientesViewModel : ViewModelBase
     public bool EsModelos => Modo == ModoPanelCliente.Modelos;
 
     /// <summary>En el panel de modelos cada acción se guarda al momento, así que no hay botón "Guardar".</summary>
-    public bool MostrarGuardar => Modo != ModoPanelCliente.Modelos;
-    public string TextoCancelar => Modo == ModoPanelCliente.Modelos ? "Cerrar" : "Cancelar";
+    public bool MostrarGuardar => Modo is not (ModoPanelCliente.Modelos or ModoPanelCliente.Historico);
+    public string TextoCancelar => MostrarGuardar ? "Cancelar" : "Cerrar";
+
+    // ---- Histórico (CU-19) ----
+
+    public bool EsHistorico => Modo == ModoPanelCliente.Historico;
+
+    public ObservableCollection<HistoricoCliente> Historico { get; } = new();
+
+    public bool SinHistorico => Historico.Count == 0;
+
+    [RelayCommand(CanExecute = nameof(HaySeleccion))]
+    private async Task VerHistoricoAsync()
+    {
+        if (Seleccionado is not { } c) return;
+        await Ejecutar(async () =>
+        {
+            var filas = await _clientes.HistoricoAsync(c.Id);
+            Historico.Clear();
+            foreach (var f in filas) Historico.Add(f);
+            _idEditando = c.Id;
+            ErrorPanel = null;
+            Modo = ModoPanelCliente.Historico;
+            OnPropertyChanged(nameof(NombreSeleccionado));
+            OnPropertyChanged(nameof(SinHistorico));
+        });
+    }
 
     public ObservableCollection<TramoModelo> ModelosCliente { get; } = new();
 
@@ -307,6 +334,7 @@ public partial class ClientesViewModel : ViewModelBase
         ModoPanelCliente.Baja => "Dar de baja",
         ModoPanelCliente.Reactivacion => "Reactivar cliente",
         ModoPanelCliente.Modelos => "Modelos del cliente",
+        ModoPanelCliente.Historico => "Histórico",
         _ => string.Empty
     };
 

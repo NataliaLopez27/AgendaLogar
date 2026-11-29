@@ -66,6 +66,22 @@ public sealed record TramoModelo(int Id, string Codigo, string Descripcion, Peri
     public string EstadoTexto => FechaBaja is DateOnly b ? $"Baja {b:dd/MM/yyyy}" : "Vigente";
 }
 
+/// <summary>Una fila del histórico de un cliente: un periodo con su empleado, estado e importe (CU-19).</summary>
+public sealed record HistoricoCliente(int PeriodoId, int Anio, byte? Trimestre, EstadoPeriodo EstadoPeriodo,
+    string Empleado, EstadoAsignacion Estado, decimal? Importe, string? Observaciones, DateTime? FechaListo)
+{
+    private static readonly System.Globalization.CultureInfo Es = new("es-ES");
+    public string Periodo => Trimestre is byte t ? $"{t}T {Anio}" : $"Anual {Anio}";
+    public string EstadoTexto => Estado switch
+    {
+        EstadoAsignacion.Hecho => "Hecho",
+        EstadoAsignacion.ListoParaMandar => "Listo para mandar",
+        _ => "Pendiente"
+    };
+    public string ImporteTexto => Importe is decimal i ? i.ToString("N2", Es) + " €" : "—";
+    public string PeriodoCerradoTexto => EstadoPeriodo == Dominio.EstadoPeriodo.Cerrado ? "Cerrado" : "Abierto";
+}
+
 /// <summary>Datos básicos de un cliente (alta y edición).</summary>
 public sealed record DatosCliente(string Nombre, string Nif, TipoCliente Tipo, string? Notas);
 
@@ -318,6 +334,23 @@ public class ServicioClientes
         cliente.Altas.Add(new AltaCliente { FechaAlta = fechaAlta });
         await db.SaveChangesAsync(ct);
         return Resumen(cliente);
+    }
+
+    // ---------------- CU-19: histórico ----------------
+
+    /// <summary>CU-19 / RF-52: todos los periodos del cliente, del más reciente al más antiguo.</summary>
+    public async Task<IReadOnlyList<HistoricoCliente>> HistoricoAsync(int clienteId, CancellationToken ct = default)
+    {
+        await using var db = await _fabrica.CreateDbContextAsync(ct);
+        await _acceso.RequerirAdminAsync(db, ct);
+
+        var filas = await db.Asignaciones.AsNoTracking()
+            .Where(a => a.ClienteId == clienteId)
+            .Select(a => new HistoricoCliente(a.PeriodoId, a.Periodo.Anio, a.Periodo.Trimestre, a.Periodo.Estado,
+                a.Usuario != null ? a.Usuario.Nombre : ClienteResumen.SinAsignar,
+                a.Estado, a.Importe, a.Observaciones, a.FechaListo))
+            .ToListAsync(ct);
+        return filas.OrderByDescending(f => f.Anio).ThenByDescending(f => f.Trimestre ?? 5).ToList();
     }
 
     // ---------------- CU-14: modelos del cliente ----------------

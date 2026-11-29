@@ -128,6 +128,7 @@
         <StackPanel x:Name="BarraAcciones" Grid.Row="3" Orientation="Horizontal" Margin="0,16,0,0">
             <Button Content="Editar" Command="{Binding EditarCommand}" Style="{StaticResource BotonSecundario}" Margin="0,0,10,0" />
             <Button Content="Modelos" Command="{Binding GestionarModelosCommand}" Style="{StaticResource BotonSecundario}" Margin="0,0,10,0" />
+            <Button Content="Histórico" Command="{Binding VerHistoricoCommand}" Style="{StaticResource BotonSecundario}" Margin="0,0,10,0" />
             <Button Content="Reactivar" Command="{Binding ReactivarCommand}" Style="{StaticResource BotonSecundario}" Margin="0,0,10,0" />
             <Button Content="Dar de baja" Command="{Binding DarDeBajaCommand}" Style="{StaticResource BotonPeligro}" />
         </StackPanel>
@@ -214,6 +215,38 @@
                                                      VerticalAlignment="Center" Margin="2,0,10,0" />
                                             <TextBlock Text="{Binding Texto}" FontSize="13" Foreground="{StaticResource Negro}" />
                                         </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <!-- Histórico del cliente (CU-19) -->
+                        <StackPanel Visibility="{Binding EsHistorico, Converter={StaticResource BoolAVisibilidad}}">
+                            <TextBlock Text="{Binding NombreSeleccionado}" FontSize="15" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TurquesaOscuro}" Margin="0,6,0,12" TextWrapping="Wrap" />
+                            <TextBlock Text="Todavía no ha estado en ningún periodo." Foreground="{StaticResource Gris}"
+                                       Visibility="{Binding SinHistorico, Converter={StaticResource BoolAVisibilidad}}" />
+                            <ItemsControl ItemsSource="{Binding Historico}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource Fondo}" CornerRadius="10" Padding="14,10" Margin="0,0,0,8">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding ImporteTexto}" FontWeight="SemiBold" Foreground="{StaticResource Negro}" />
+                                                    <TextBlock Text="{Binding Periodo}" FontFamily="{StaticResource FuenteTitulo}" FontSize="17" Foreground="{StaticResource Negro}" />
+                                                </DockPanel>
+                                                <TextBlock FontSize="12" Foreground="{StaticResource Gris}" Margin="0,2,0,0">
+                                                    <Run Text="{Binding Empleado, Mode=OneWay}" />
+                                                    <Run Text=" · " />
+                                                    <Run Text="{Binding EstadoTexto, Mode=OneWay}" Foreground="{StaticResource TurquesaOscuro}" FontWeight="SemiBold" />
+                                                    <Run Text=" · Periodo " />
+                                                    <Run Text="{Binding PeriodoCerradoTexto, Mode=OneWay}" />
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding Observaciones}" FontSize="12" FontStyle="Italic" TextWrapping="Wrap"
+                                                           Foreground="{StaticResource TurquesaOscuro}" Margin="0,4,0,0"
+                                                           Visibility="{Binding Observaciones, Converter={StaticResource TextoAVisibilidad}}" />
+                                            </StackPanel>
+                                        </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
